@@ -56,53 +56,90 @@
   --secondary: #262626;
   --secondary-foreground: #f5f5f4;
   --muted: #232323;
-  --muted-foreground: #8b8b87;
+  --muted-foreground: #a8a8a2; /* AA em texto pequeno sobre #161616 */
   --accent: #262626;
   --accent-foreground: #f5f5f4;
   --destructive: #b8532a;
   --destructive-foreground: #ffffff;
-  --border: #2a2a2a;
+  --border: #303030;
   --input: #333333;
   --ring: #e85d3a;
   --ember: #e85d3a;
   --ember-glow: #ff7a52;
   --surface: #1f1f1f;
-  --surface-light: #3a3a3a;
+  --surface-light: #454545;
   --frente-medicina: #ef4444;
   --frente-dev: #e85d3a;
   --frente-estudo: #f59e0b;
   --frente-gestao: #22c55e;
-  --frente-sistema: #a1a1a1;
+  --frente-sistema: #b4b4b0;
 }
 
 @keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
 }
 
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes card-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes ember-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ember) 55%, transparent), 0 8px 24px -6px color-mix(in oklab, var(--ember) 45%, transparent); }
-  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--ember) 0%, transparent), 0 12px 32px -6px color-mix(in oklab, var(--ember) 55%, transparent); }
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 color-mix(in oklab, var(--ember) 55%, transparent),
+      0 8px 24px -6px color-mix(in oklab, var(--ember) 45%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px color-mix(in oklab, var(--ember) 0%, transparent),
+      0 12px 32px -6px color-mix(in oklab, var(--ember) 55%, transparent);
+  }
 }
 
 @keyframes status-pulse {
-  0%, 100% { opacity: 0.5; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.35); }
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
 }
 
 @keyframes scan {
-  from { transform: translateY(-100%); }
-  to { transform: translateY(100%); }
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
 }
 
 @utility animate-blink {
@@ -127,8 +164,15 @@
 
 @utility grid-canvas {
   background-image:
-    linear-gradient(color-mix(in oklab, var(--surface-light) 22%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--surface-light) 22%, transparent) 1px, transparent 1px);
+    linear-gradient(
+      color-mix(in oklab, var(--surface-light) 22%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--surface-light) 22%, transparent) 1px,
+      transparent 1px
+    );
   background-size: 32px 32px;
   background-position: -1px -1px;
 }
@@ -140,7 +184,12 @@
 @utility scanline-run {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--ember) 18%, transparent), transparent);
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in oklab, var(--ember) 18%, transparent),
+    transparent
+  );
   animation: scan 1.2s ease-in-out;
   pointer-events: none;
 }
@@ -149,7 +198,8 @@
   * {
     border-color: var(--color-border);
   }
-  html, body {
+  html,
+  body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
@@ -161,8 +211,13 @@
     color: var(--foreground);
   }
   /* Refined scrollbar */
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
   ::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--surface-light) 60%, transparent);
     border-radius: 4px;

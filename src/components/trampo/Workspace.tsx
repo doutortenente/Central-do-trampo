@@ -1,101 +1,278 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEstado } from "@/lib/trampo/estado";
+import {
+  FRENTES,
+  exportMarkdown,
+  lerArquivo,
+  pegandoFogo,
+  sliceDump,
+  type Frente,
+  type Task,
+} from "@/lib/trampo/slice";
 import { DumpEditor } from "./DumpEditor";
-import { LegendCard } from "./LegendCard";
-import { PreviewColumn } from "./PreviewColumn";
-import { Sidebar } from "./Sidebar";
 import { FooterBar } from "./FooterBar";
-import { exportMarkdown, sliceDump, type Task } from "@/lib/trampo/slice";
+import { HojeView } from "./HojeView";
+import { LegendCard } from "./LegendCard";
+import { MemoriaView } from "./MemoriaView";
+import { PreviewColumn } from "./PreviewColumn";
+import { QuadroView } from "./QuadroView";
+import { Sidebar } from "./Sidebar";
+import { StackView } from "./StackView";
+import { Botao, Micro } from "./ui";
 
-const EXAMPLE = `plantão sábado, trocar com o Rafael URGENTE
+export type Aba = "hoje" | "quadro" | "despejo" | "stack" | "memoria";
+
+const EXEMPLO = `plantão sábado, trocar com o Rafael URGENTE
 esperando o Marcelo mandar o contrato
 pagar o DAS até 20/08
 subir a API dia 12, ainda tem 2 bugs
-revisar capítulo 4 de patologia p/ amanhã`;
+revisar capítulo 4 de patologia p/ amanhã
+cobrar o contador da nota fiscal
+automatizar o backup do banco, quando der`;
+
+const TITULO: Record<Aba, { rota: string; frase: string; destaque: string }> = {
+  hoje: { rota: "/hoje", frase: "O que importa", destaque: "agora" },
+  quadro: { rota: "/quadro", frase: "Tudo, por", destaque: "situação" },
+  despejo: { rota: "/despejo", frase: "Bagunça crua →", destaque: "tarefa" },
+  stack: { rota: "/stack", frase: "Ferramentas e", destaque: "custos" },
+  memoria: { rota: "/memoria", frase: "Pessoas, siglas e", destaque: "projetos" },
+};
 
 export function Workspace() {
-  const [active, setActive] = useState("despejo");
-  const [raw, setRaw] = useState("");
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [slicing, setSlicing] = useState(false);
+  const { dados, setDados, sync, espacoId } = useEstado();
+  const [aba, setAba] = useState<Aba>("despejo");
+  const [filtro, setFiltro] = useState<Frente | "tudo">("tudo");
+  const [bruto, setBruto] = useState("");
+  const [previa, setPrevia] = useState<Task[]>([]);
+  const [fatiando, setFatiando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  /* ------------------------------ ações ------------------------------ */
 
   const fatiar = useCallback(() => {
-    if (raw.trim().length === 0) return;
-    setSlicing(true);
-    setTasks(sliceDump(raw));
-    setTimeout(() => setSlicing(false), 700);
-  }, [raw]);
+    if (!bruto.trim()) return;
+    setFatiando(true);
+    setPrevia(sliceDump(bruto));
+    setTimeout(() => setFatiando(false), 600);
+  }, [bruto]);
 
-  useEffect(() => {
-    if (raw.trim() === "") setTasks([]);
-  }, [raw]);
+  const confirmarPrevia = (escolhidas: Task[]) => {
+    setDados((d) => ({ ...d, tasks: [...escolhidas, ...d.tasks] }));
+    setPrevia([]);
+    setBruto("");
+    setAba("quadro");
+  };
 
-  const handleExport = () => {
-    const md = exportMarkdown(tasks.length ? tasks : sliceDump(raw));
-    const blob = new Blob([md], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
+  const mudarTask = (id: string, p: Partial<Task>) =>
+    setDados((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? { ...t, ...p } : t)) }));
+
+  const apagarTask = (id: string) =>
+    setDados((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }));
+
+  const criarTask = (texto: string) => {
+    const [nova] = sliceDump(texto);
+    if (nova) setDados((d) => ({ ...d, tasks: [nova, ...d.tasks] }));
+  };
+
+  const exportar = () => {
+    const md = exportMarkdown(dados.tasks);
+    const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = `trampo-${new Date().toISOString().slice(0, 10)}.md`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 
-  const canSlice = raw.trim().length > 0;
+  const importar = (conteudo: string) => {
+    const { tasks, origem } = lerArquivo(conteudo);
+    if (!tasks.length) {
+      setAviso("Não achei nenhuma tarefa nesse arquivo.");
+      return;
+    }
+    if (origem === "export") {
+      setDados((d) => ({ ...d, tasks }));
+      setAviso(`${tasks.length} tarefas restauradas do export.`);
+      setAba("quadro");
+    } else {
+      setBruto(conteudo);
+      setPrevia(tasks);
+      setAba("despejo");
+      setAviso("Texto cru — confere a leitura antes de jogar no quadro.");
+    }
+  };
+
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 4000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
+  /* --------------------------- contadores --------------------------- */
+
+  const abertas = useMemo(() => dados.tasks.filter((t) => t.status !== "feito"), [dados.tasks]);
+
+  const contagens = useMemo<Record<Aba, number>>(
+    () => ({
+      hoje: abertas.filter((t) => pegandoFogo(t)).length,
+      quadro: abertas.length,
+      despejo: previa.length,
+      stack: dados.stack.length,
+      memoria: dados.pessoas.length + dados.termos.length + dados.projetos.length,
+    }),
+    [
+      abertas,
+      previa.length,
+      dados.stack.length,
+      dados.pessoas.length,
+      dados.termos.length,
+      dados.projetos.length,
+    ],
+  );
+
+  const porFrente = useMemo(() => {
+    const m = Object.fromEntries(FRENTES.map((f) => [f, 0])) as Record<Frente, number>;
+    for (const t of abertas) m[t.frente] += 1;
+    return m;
+  }, [abertas]);
+
+  const titulo = TITULO[aba];
 
   return (
-    <div className="flex h-screen w-full bg-background text-foreground font-sans overflow-hidden">
-      <Sidebar active={active} onSelect={setActive} />
+    <div className="flex h-dvh w-full overflow-hidden bg-background font-sans text-foreground">
+      <Sidebar
+        aba={aba}
+        aoTrocarAba={setAba}
+        filtro={filtro}
+        aoFiltrar={setFiltro}
+        contagens={contagens}
+        porFrente={porFrente}
+        statusTexto={previa.length ? "leitura pronta" : "pronto para fatiar"}
+      />
 
-      <main className="flex-1 flex flex-col bg-canvas min-w-0 relative">
-        {/* subtle grid backdrop */}
-        <div className="absolute inset-0 grid-canvas opacity-[0.35] pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-canvas pointer-events-none" />
+      <main className="relative flex min-w-0 flex-1 flex-col bg-canvas">
+        <div
+          className="pointer-events-none absolute inset-0 grid-canvas opacity-[0.35]"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-canvas"
+          aria-hidden
+        />
 
-        <header className="relative h-14 border-b border-border flex items-center px-6 justify-between flex-shrink-0 bg-background/60 backdrop-blur">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground/60">
-              /despejo
-            </span>
-            <span className="w-px h-4 bg-border" />
-            <h1 className="font-mono text-[13px] tracking-tight text-foreground">
-              Bagunça crua
-              <span className="text-muted-foreground/50 mx-2">→</span>
-              <span className="text-ember">tarefa</span>
+        <header className="relative flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-background/60 px-6 py-2 backdrop-blur">
+          <div className="flex min-w-0 items-center gap-3">
+            <Micro className="text-muted-foreground max-sm:hidden">{titulo.rota}</Micro>
+            <span className="h-4 w-px bg-border max-sm:hidden" aria-hidden />
+            <h1 className="truncate font-mono text-[13px] tracking-tight text-foreground">
+              {titulo.frase} <span className="text-ember">{titulo.destaque}</span>
             </h1>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setRaw(EXAMPLE)}
-              className="text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground hover:text-foreground transition-colors px-2 py-1"
+
+          <div className="flex items-center gap-2">
+            <select
+              value={aba}
+              aria-label="Seção"
+              onChange={(e) => setAba(e.target.value as Aba)}
+              className="cursor-pointer border border-surface-light bg-background px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground outline-none focus:border-ember lg:hidden"
             >
-              Ver com exemplo
-            </button>
-            <button
-              onClick={fatiar}
-              disabled={!canSlice}
-              className={`relative bg-ember text-primary-foreground font-mono text-[11px] uppercase tracking-[0.2em] px-4 py-2 transition-all duration-200 flex items-center gap-2.5 disabled:opacity-30 disabled:cursor-not-allowed ${
-                canSlice
-                  ? "hover:bg-ember-glow active:scale-[0.97] shadow-[0_0_0_1px_var(--ember),0_10px_30px_-10px_var(--ember)] hover:shadow-[0_0_0_1px_var(--ember-glow),0_14px_40px_-8px_var(--ember)]"
-                  : ""
-              } ${slicing ? "animate-ember" : ""}`}
-            >
-              <span>Fatiar</span>
-              <span className="opacity-70 text-[9px] border border-primary-foreground/25 px-1 py-0.5 rounded-sm">
-                ⌘↵
-              </span>
-            </button>
+              <option value="hoje">Hoje</option>
+              <option value="quadro">Quadro</option>
+              <option value="despejo">Despejo</option>
+              <option value="stack">Stack</option>
+              <option value="memoria">Memória</option>
+            </select>
+
+            {aba === "despejo" && (
+              <>
+                <Botao onClick={() => setBruto(EXEMPLO)}>Ver com exemplo</Botao>
+                <Botao
+                  variante="ember"
+                  disabled={!bruto.trim()}
+                  onClick={fatiar}
+                  className={fatiando ? "animate-ember" : ""}
+                >
+                  Fatiar
+                  <span className="border border-primary-foreground/40 px-1 py-0.5 text-[10px]">
+                    ⌘↵
+                  </span>
+                </Botao>
+              </>
+            )}
           </div>
         </header>
 
-        <div className="relative flex-1 flex min-h-0">
-          <div className="flex-1 p-6 flex flex-col overflow-y-auto min-w-0">
-            <DumpEditor value={raw} onChange={setRaw} onSubmit={fatiar} />
-            <LegendCard />
+        {aviso && (
+          <div
+            role="status"
+            className="relative border-b border-ember/40 bg-ember/10 px-6 py-2 font-mono text-[11px] text-ember"
+          >
+            {aviso}
           </div>
-          <PreviewColumn tasks={tasks} />
+        )}
+
+        <div className="relative flex min-h-0 flex-1 max-lg:flex-col">
+          {aba === "despejo" ? (
+            <>
+              <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-6">
+                <DumpEditor value={bruto} onChange={setBruto} onSubmit={fatiar} />
+                <LegendCard />
+              </div>
+              <PreviewColumn
+                tasks={previa}
+                aoConfirmar={confirmarPrevia}
+                aoDescartar={() => setPrevia([])}
+                aoMudar={(id, p) =>
+                  setPrevia((l) => l.map((x) => (x.id === id ? { ...x, ...p } : x)))
+                }
+              />
+            </>
+          ) : (
+            <div className="min-w-0 flex-1 overflow-y-auto p-6">
+              {aba === "hoje" && (
+                <HojeView
+                  tasks={dados.tasks}
+                  filtro={filtro}
+                  aoMudar={mudarTask}
+                  aoApagar={apagarTask}
+                  aoFiltrar={setFiltro}
+                  irParaDespejo={() => setAba("despejo")}
+                />
+              )}
+              {aba === "quadro" && (
+                <QuadroView
+                  tasks={dados.tasks}
+                  filtro={filtro}
+                  aoMudar={mudarTask}
+                  aoApagar={apagarTask}
+                  aoCriar={criarTask}
+                />
+              )}
+              {aba === "stack" && (
+                <StackView
+                  stack={dados.stack}
+                  aoMudar={(stack) => setDados((d) => ({ ...d, stack }))}
+                />
+              )}
+              {aba === "memoria" && (
+                <MemoriaView
+                  pessoas={dados.pessoas}
+                  termos={dados.termos}
+                  projetos={dados.projetos}
+                  sobreMim={dados.sobreMim}
+                  aoMudarPessoas={(pessoas) => setDados((d) => ({ ...d, pessoas }))}
+                  aoMudarTermos={(termos) => setDados((d) => ({ ...d, termos }))}
+                  aoMudarProjetos={(projetos) => setDados((d) => ({ ...d, projetos }))}
+                  aoMudarSobreMim={(sobreMim) => setDados((d) => ({ ...d, sobreMim }))}
+                />
+              )}
+            </div>
+          )}
         </div>
 
-        <FooterBar onExport={handleExport} onImport={(text) => setRaw(text)} />
+        <FooterBar sync={sync} espacoId={espacoId} aoExportar={exportar} aoImportar={importar} />
       </main>
     </div>
   );

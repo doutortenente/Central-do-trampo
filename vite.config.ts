@@ -12,4 +12,11 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // O padrão do template é Cloudflare Workers, onde o driver do MongoDB não roda
+  // (precisa de socket TCP do Node). NITRO_PRESET escolhe o alvo:
+  //   vercel  -> Vercel        node-server -> qualquer VPS/Docker
+  //   netlify -> Netlify       (vazio)     -> mantém o padrão do template
+  nitro: {
+    preset: process.env.NITRO_PRESET || "node-server",
+  },
 });

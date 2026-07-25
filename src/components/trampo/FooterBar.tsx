@@ -1,51 +1,106 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import type { Sync } from "@/lib/trampo/estado";
+import { Micro } from "./ui";
+
+const TOM: Record<Sync["modo"], string> = {
+  carregando: "bg-surface-light",
+  mongo: "bg-frente-gestao",
+  local: "bg-frente-estudo",
+  erro: "bg-frente-medicina",
+};
+
+function texto(sync: Sync): string {
+  if (sync.modo === "carregando") return "conectando…";
+  if (sync.salvando) return "salvando no mongo…";
+  if (sync.modo === "mongo") {
+    if (!sync.ultimoSalvo) return "mongo conectado";
+    const h = new Date(sync.ultimoSalvo);
+    return `salvo ${String(h.getHours()).padStart(2, "0")}:${String(h.getMinutes()).padStart(2, "0")}`;
+  }
+  return "só neste navegador";
+}
 
 export function FooterBar({
-  onExport,
-  onImport,
+  sync,
+  espacoId,
+  aoExportar,
+  aoImportar,
 }: {
-  onExport: () => void;
-  onImport: (text: string) => void;
+  sync: Sync;
+  espacoId: string | null;
+  aoExportar: () => void;
+  aoImportar: (conteudo: string) => void;
 }) {
-  const fileRef = useRef<HTMLInputElement>(null);
+  const arquivo = useRef<HTMLInputElement>(null);
+  const [copiado, setCopiado] = useState(false);
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const text = await f.text();
-    onImport(text);
-    e.target.value = "";
+  const copiarEspaco = async () => {
+    if (!espacoId) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/?espaco=${espacoId}`);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      /* clipboard bloqueado */
+    }
   };
 
   return (
-    <footer className="h-11 border-t border-border flex items-center px-6 justify-between bg-background/90 backdrop-blur flex-shrink-0">
+    <footer className="flex h-11 shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background/90 px-6 backdrop-blur">
       <div className="flex items-center gap-5">
         <button
-          onClick={onExport}
-          className="group flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-ember hover:text-ember-glow transition-colors"
+          type="button"
+          onClick={aoExportar}
+          className="group flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-ember transition-colors hover:text-ember-glow"
         >
-          <span className="size-1 bg-ember rounded-full group-hover:scale-150 transition-transform" />
+          <span
+            className="size-1 rounded-full bg-ember transition-transform group-hover:scale-150"
+            aria-hidden
+          />
           Exportar
         </button>
+
         <button
-          onClick={() => fileRef.current?.click()}
-          className="text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground hover:text-foreground transition-colors"
+          type="button"
+          onClick={() => arquivo.current?.click()}
+          className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
         >
           Importar
         </button>
         <input
-          ref={fileRef}
+          ref={arquivo}
           type="file"
-          accept=".md,.txt,.json"
+          accept=".md,.txt"
           className="hidden"
-          onChange={handleFile}
+          aria-label="Importar arquivo"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            aoImportar(await f.text());
+            e.target.value = "";
+          }}
         />
+
+        {sync.modo === "mongo" && (
+          <button
+            type="button"
+            onClick={copiarEspaco}
+            title="Abre o mesmo espaço em outro aparelho"
+            className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {copiado ? "link copiado" : "link do meu espaço"}
+          </button>
+        )}
       </div>
-      <div className="flex items-center gap-2">
-        <div className="size-1 rounded-full bg-frente-gestao/60 animate-status" />
-        <span className="text-[9px] font-mono text-muted-foreground/60 uppercase tracking-[0.2em]">
-          Local · nada sai daqui
-        </span>
+
+      <div className="flex items-center gap-2" title={sync.motivo ?? undefined}>
+        <span
+          className={`size-1 rounded-full ${TOM[sync.modo]} ${
+            sync.salvando ? "animate-status" : ""
+          }`}
+          aria-hidden
+        />
+        <Micro className="text-muted-foreground">{texto(sync)}</Micro>
       </div>
     </footer>
   );

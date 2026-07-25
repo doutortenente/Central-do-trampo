@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Workspace } from "@/components/trampo/Workspace";
+import { EstadoProvider } from "@/lib/trampo/estado";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,5 +24,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return <Workspace />;
+  return (
+    <EstadoProvider>
+      <Workspace />
+    </EstadoProvider>
+  );
 }
