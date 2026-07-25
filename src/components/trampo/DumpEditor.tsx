@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function DumpEditor({
   value,
@@ -10,7 +10,9 @@ export function DumpEditor({
   onSubmit: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const [focused, setFocused] = useState(false);
   const lines = value.split("\n").filter((l) => l.trim().length > 0).length;
+  const chars = value.length;
 
   useEffect(() => {
     const el = ref.current;
@@ -26,17 +28,48 @@ export function DumpEditor({
   }, [onSubmit]);
 
   return (
-    <div className="relative flex-1 bg-surface/10 border border-surface-light/10 p-6 animate-in-up min-h-[280px]">
+    <div
+      className={`group relative flex-1 min-h-[280px] bg-surface/20 border transition-all duration-300 ease-out ${
+        focused
+          ? "border-ember/50 shadow-[0_0_0_1px_var(--ember),0_20px_60px_-20px_color-mix(in_oklab,var(--ember)_40%,transparent)]"
+          : "border-border hover:border-surface-light/50"
+      }`}
+    >
+      {/* Corner brackets */}
+      <span className={`absolute top-0 left-0 w-3 h-3 border-t border-l transition-colors ${focused ? "border-ember" : "border-surface-light/40"}`} />
+      <span className={`absolute top-0 right-0 w-3 h-3 border-t border-r transition-colors ${focused ? "border-ember" : "border-surface-light/40"}`} />
+      <span className={`absolute bottom-0 left-0 w-3 h-3 border-b border-l transition-colors ${focused ? "border-ember" : "border-surface-light/40"}`} />
+      <span className={`absolute bottom-0 right-0 w-3 h-3 border-b border-r transition-colors ${focused ? "border-ember" : "border-surface-light/40"}`} />
+
+      {/* Header strip */}
+      <div className="flex items-center justify-between px-6 pt-4 pb-2">
+        <div className="flex items-center gap-2">
+          <span className={`size-1 rounded-full transition-all duration-300 ${focused ? "bg-ember animate-status" : "bg-surface-light/60"}`} />
+          <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground/80">
+            input.raw
+          </span>
+        </div>
+        <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground/60">
+          {chars} chars
+        </div>
+      </div>
+
       <textarea
         ref={ref}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         spellCheck={false}
-        placeholder="Despeja a bagunça aqui..."
-        className="w-full h-full min-h-[240px] bg-transparent resize-none outline-none font-mono text-base leading-relaxed text-foreground/90 placeholder:text-foreground/20"
+        placeholder={`plantão sábado, trocar com o Rafael URGENTE\nesperando o Marcelo mandar o contrato\npagar o DAS até 20/08\n...`}
+        className="w-full min-h-[220px] px-6 pb-10 bg-transparent resize-none outline-none font-mono text-[14px] leading-[1.7] text-foreground/95 placeholder:text-foreground/15 caret-ember"
       />
-      <div className="absolute bottom-4 right-6 font-mono text-[10px] text-muted-foreground uppercase tracking-widest pointer-events-none">
-        {lines} linha{lines === 1 ? "" : "s"} detectada{lines === 1 ? "" : "s"}
+
+      <div className="absolute bottom-3 right-6 flex items-center gap-3 pointer-events-none">
+        <span className={`font-mono text-[9px] uppercase tracking-[0.22em] transition-colors ${lines > 0 ? "text-ember" : "text-muted-foreground/50"}`}>
+          {String(lines).padStart(2, "0")} linha{lines === 1 ? "" : "s"}
+        </span>
+        <span className={`w-1.5 h-3 transition-colors ${focused ? "bg-ember animate-blink" : "bg-transparent"}`} />
       </div>
     </div>
   );
