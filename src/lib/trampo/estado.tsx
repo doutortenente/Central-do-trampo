@@ -50,6 +50,19 @@ const ESPERA_MS = 800;
  * o id (botão "copiar link do meu espaço").
  */
 function lerOuCriarId(): string {
+  // link compartilhado (?espaco=<id>) tem prioridade: adota o espaço e limpa a URL
+  try {
+    const url = new URL(window.location.href);
+    const daUrl = url.searchParams.get("espaco");
+    if (daUrl && /^[a-z0-9-]{8,64}$/i.test(daUrl)) {
+      localStorage.setItem(CHAVE_ID, daUrl);
+      url.searchParams.delete("espaco");
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+      return daUrl;
+    }
+  } catch {
+    /* SSR ou URL malformada: segue pro localStorage */
+  }
   const guardado = localStorage.getItem(CHAVE_ID);
   if (guardado && /^[a-z0-9-]{8,64}$/i.test(guardado)) return guardado;
   const novo =
