@@ -33,59 +33,91 @@ export function Sidebar({
   onSelect: (k: string) => void;
 }) {
   const [today, setToday] = useState("SÁBADO · 25/07");
+  const [hoveredFrente, setHoveredFrente] = useState<string | null>(null);
   useEffect(() => setToday(formatToday()), []);
 
   return (
-    <aside className="w-60 flex-shrink-0 border-r border-surface-light/30 flex flex-col bg-background">
-      <div className="p-6">
-        <div className="font-mono text-[10px] tracking-tighter text-muted-foreground leading-none uppercase space-y-1">
-          <div className="text-foreground font-bold">Central do Trampo</div>
-          <div>{today}</div>
+    <aside className="w-60 flex-shrink-0 border-r border-border flex flex-col bg-background relative">
+      {/* Vertical ember accent line */}
+      <div className="absolute top-0 right-0 h-full w-px bg-gradient-to-b from-transparent via-ember/30 to-transparent pointer-events-none" />
+
+      <div className="p-6 pb-8">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="size-1.5 bg-ember animate-status rounded-full shadow-[0_0_8px_var(--ember)]" />
+          <div className="font-mono text-[10px] tracking-widest text-foreground font-bold uppercase">
+            Central do Trampo
+          </div>
+        </div>
+        <div className="font-mono text-[9px] tracking-widest text-muted-foreground uppercase pl-3.5">
+          {today}
         </div>
       </div>
 
-      <nav className="flex-1 px-3 space-y-1">
+      <nav className="flex-1 px-3 space-y-0.5">
         {NAV.map((n) => {
           const isActive = active === n.key;
           return (
             <button
               key={n.key}
               onClick={() => onSelect(n.key)}
-              className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded transition-colors ${
+              className={`group relative w-full flex items-center justify-between pl-4 pr-3 py-2 text-[13px] transition-all duration-200 ease-out ${
                 isActive
-                  ? "text-foreground bg-surface border-l-2 border-ember font-medium"
-                  : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
+                  ? "text-foreground bg-surface/80 font-medium"
+                  : "text-muted-foreground hover:bg-surface/40 hover:text-foreground hover:translate-x-0.5"
               }`}
             >
-              <span>{n.label}</span>
-              <span className="font-mono text-[10px] bg-surface-light/20 px-1.5 py-0.5 rounded">
-                {n.count}
+              <span
+                className={`absolute left-0 top-1/2 -translate-y-1/2 w-[2px] bg-ember transition-all duration-300 ease-out ${
+                  isActive ? "h-6 opacity-100 shadow-[0_0_8px_var(--ember)]" : "h-0 opacity-0"
+                }`}
+              />
+              <span className="tracking-tight">{n.label}</span>
+              <span
+                className={`font-mono text-[9px] px-1.5 py-0.5 rounded transition-colors ${
+                  isActive
+                    ? "bg-ember/15 text-ember"
+                    : "bg-surface-light/15 text-muted-foreground group-hover:bg-surface-light/25"
+                }`}
+              >
+                {String(n.count).padStart(2, "0")}
               </span>
             </button>
           );
         })}
 
-        <div className="pt-8 px-3">
-          <h3 className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-4">
+        <div className="pt-10 px-3">
+          <h3 className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground/70 mb-4">
             Frentes
           </h3>
-          <div className="space-y-3">
-            {FRENTES.map((f) => (
-              <div
-                key={f.key}
-                className="flex items-center gap-3 text-xs text-muted-foreground"
-              >
-                <span className={`size-1.5 rounded-full ${f.color}`} />
-                {f.label}
-              </div>
-            ))}
+          <div className="space-y-2.5">
+            {FRENTES.map((f) => {
+              const hovered = hoveredFrente === f.key;
+              return (
+                <button
+                  key={f.key}
+                  onMouseEnter={() => setHoveredFrente(f.key)}
+                  onMouseLeave={() => setHoveredFrente(null)}
+                  className="group flex items-center gap-3 text-[11px] text-muted-foreground hover:text-foreground w-full text-left transition-colors duration-200"
+                >
+                  <span
+                    className={`size-1.5 rounded-full ${f.color} transition-all duration-300 ${
+                      hovered ? "scale-150 shadow-[0_0_6px_currentColor]" : ""
+                    }`}
+                  />
+                  <span className="tracking-tight">{f.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </nav>
 
-      <div className="p-6 border-t border-surface-light/20">
-        <div className="font-mono text-[10px] text-muted-foreground/60 italic leading-tight uppercase">
-          Status: Pronto para fatiar
+      <div className="p-6 border-t border-border">
+        <div className="flex items-center gap-2">
+          <div className="size-1 bg-frente-gestao rounded-full animate-status" />
+          <div className="font-mono text-[9px] text-muted-foreground/70 tracking-widest uppercase">
+            Pronto para fatiar
+          </div>
         </div>
       </div>
     </aside>

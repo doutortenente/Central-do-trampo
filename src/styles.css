@@ -31,8 +31,10 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ember: var(--ember);
+  --color-ember-glow: var(--ember-glow);
   --color-surface: var(--surface);
   --color-surface-light: var(--surface-light);
+  --color-canvas: var(--canvas);
   --color-frente-medicina: var(--frente-medicina);
   --color-frente-dev: var(--frente-dev);
   --color-frente-estudo: var(--frente-estudo);
@@ -42,28 +44,30 @@
 
 :root {
   --radius: 0.375rem;
-  --background: #1a1a1a;
-  --foreground: #ffffff;
-  --card: #2d2d2d;
-  --card-foreground: #ffffff;
-  --popover: #2d2d2d;
-  --popover-foreground: #ffffff;
+  --background: #161616;
+  --foreground: #f5f5f4;
+  --canvas: #101010;
+  --card: #232323;
+  --card-foreground: #f5f5f4;
+  --popover: #232323;
+  --popover-foreground: #f5f5f4;
   --primary: #e85d3a;
   --primary-foreground: #ffffff;
-  --secondary: #2d2d2d;
-  --secondary-foreground: #ffffff;
-  --muted: #2d2d2d;
-  --muted-foreground: #a1a1a1;
-  --accent: #2d2d2d;
-  --accent-foreground: #ffffff;
+  --secondary: #262626;
+  --secondary-foreground: #f5f5f4;
+  --muted: #232323;
+  --muted-foreground: #8b8b87;
+  --accent: #262626;
+  --accent-foreground: #f5f5f4;
   --destructive: #b8532a;
   --destructive-foreground: #ffffff;
-  --border: #4a4a4a;
-  --input: #4a4a4a;
+  --border: #2a2a2a;
+  --input: #333333;
   --ring: #e85d3a;
   --ember: #e85d3a;
-  --surface: #2d2d2d;
-  --surface-light: #4a4a4a;
+  --ember-glow: #ff7a52;
+  --surface: #1f1f1f;
+  --surface-light: #3a3a3a;
   --frente-medicina: #ef4444;
   --frente-dev: #e85d3a;
   --frente-estudo: #f59e0b;
@@ -81,12 +85,64 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ember-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ember) 55%, transparent), 0 8px 24px -6px color-mix(in oklab, var(--ember) 45%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--ember) 0%, transparent), 0 12px 32px -6px color-mix(in oklab, var(--ember) 55%, transparent); }
+}
+
+@keyframes status-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+
+@keyframes scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100%); }
+}
+
 @utility animate-blink {
   animation: blink 1s step-end infinite;
 }
 
 @utility animate-in-up {
   animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-card-in {
+  animation: card-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-ember {
+  animation: ember-pulse 2.4s ease-in-out infinite;
+}
+
+@utility animate-status {
+  animation: status-pulse 2s ease-in-out infinite;
+}
+
+@utility grid-canvas {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--surface-light) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--surface-light) 22%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: -1px -1px;
+}
+
+@utility scanline {
+  position: relative;
+  overflow: hidden;
+}
+@utility scanline-run {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--ember) 18%, transparent), transparent);
+  animation: scan 1.2s ease-in-out;
+  pointer-events: none;
 }
 
 @layer base {
@@ -97,5 +153,21 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--ember) 35%, transparent);
+    color: var(--foreground);
+  }
+  /* Refined scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--surface-light) 60%, transparent);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--ember) 55%, transparent);
   }
 }

@@ -18,17 +18,18 @@ export function FooterBar({
   };
 
   return (
-    <footer className="h-14 border-t border-surface-light/20 flex items-center px-8 justify-between bg-background/80">
-      <div className="flex items-center gap-6">
+    <footer className="h-11 border-t border-border flex items-center px-6 justify-between bg-background/90 backdrop-blur flex-shrink-0">
+      <div className="flex items-center gap-5">
         <button
           onClick={onExport}
-          className="text-[11px] font-mono uppercase tracking-widest text-ember font-bold hover:underline"
+          className="group flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-ember hover:text-ember-glow transition-colors"
         >
-          Salvar / Exportar
+          <span className="size-1 bg-ember rounded-full group-hover:scale-150 transition-transform" />
+          Exportar
         </button>
         <button
           onClick={() => fileRef.current?.click()}
-          className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+          className="text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground hover:text-foreground transition-colors"
         >
           Importar
         </button>
@@ -40,13 +41,11 @@ export function FooterBar({
           onChange={handleFile}
         />
       </div>
-      <div className="flex items-center gap-8">
-        <div className="flex items-center gap-2">
-          <div className="size-2 rounded-full bg-frente-gestao/60" />
-          <span className="text-[9px] font-mono text-muted-foreground/70 uppercase tracking-tighter">
-            Nada fica salvo no navegador sozinho
-          </span>
-        </div>
+      <div className="flex items-center gap-2">
+        <div className="size-1 rounded-full bg-frente-gestao/60 animate-status" />
+        <span className="text-[9px] font-mono text-muted-foreground/60 uppercase tracking-[0.2em]">
+          Local · nada sai daqui
+        </span>
       </div>
     </footer>
   );
