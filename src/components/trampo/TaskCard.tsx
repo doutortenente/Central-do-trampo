@@ -15,12 +15,15 @@ export function TaskCard({
   aoApagar,
   arrastavel,
   compacto,
+  projeto,
 }: {
   t: Task;
   aoMudar: (p: Partial<Task>) => void;
   aoApagar: () => void;
   arrastavel?: boolean;
   compacto?: boolean;
+  /** nome do projeto da tarefa, quando ela tem um */
+  projeto?: string;
 }) {
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState(t.texto);
@@ -111,6 +114,7 @@ export function TaskCard({
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {projeto && <Chip>▣ {projeto}</Chip>}
         <PrazoChip prazo={t.prazo} />
         {t.urgencia && <Chip tom="fogo">! urgente</Chip>}
         {t.alta && !t.urgencia && <Chip tom="alerta">↑ alta</Chip>}

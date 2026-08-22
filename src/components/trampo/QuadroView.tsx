@@ -12,12 +12,16 @@ import { Micro, Vazio } from "./ui";
 export function QuadroView({
   tasks,
   filtro,
+  filtroProjeto,
+  nomeDoProjeto,
   aoMudar,
   aoApagar,
   aoCriar,
 }: {
   tasks: Task[];
   filtro: Frente | "tudo";
+  filtroProjeto: string | "tudo";
+  nomeDoProjeto: Map<string, string>;
   aoMudar: (id: string, p: Partial<Task>) => void;
   aoApagar: (id: string) => void;
   aoCriar: (texto: string) => void;
@@ -25,7 +29,11 @@ export function QuadroView({
   const [sobre, setSobre] = useState<Status | null>(null);
   const [novo, setNovo] = useState("");
 
-  const visiveis = filtro === "tudo" ? tasks : tasks.filter((t) => t.frente === filtro);
+  const visiveis = tasks.filter(
+    (t) =>
+      (filtro === "tudo" || t.frente === filtro) &&
+      (filtroProjeto === "tudo" || t.projeto === filtroProjeto),
+  );
 
   const criar = () => {
     const v = novo.trim();
@@ -42,7 +50,11 @@ export function QuadroView({
           value={novo}
           onChange={(e) => setNovo(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && criar()}
-          placeholder="Uma tarefa solta. Pra despejar um monte de uma vez, usa o Despejo."
+          placeholder={
+            filtroProjeto === "tudo"
+              ? "Uma tarefa solta. Pra despejar um monte de uma vez, usa o Despejo."
+              : `Uma tarefa solta — entra em ${nomeDoProjeto.get(filtroProjeto) ?? "este projeto"}.`
+          }
           className="flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:text-muted-foreground/70"
         />
         <Micro className="shrink-0 border border-surface-light px-1.5 py-0.5 text-muted-foreground">
@@ -89,6 +101,11 @@ export function QuadroView({
                       t={t}
                       arrastavel
                       compacto
+                      projeto={
+                        filtroProjeto === "tudo" && t.projeto
+                          ? nomeDoProjeto.get(t.projeto)
+                          : undefined
+                      }
                       aoMudar={(p) => aoMudar(t.id, p)}
                       aoApagar={() => aoApagar(t.id)}
                     />

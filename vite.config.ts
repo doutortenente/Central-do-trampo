@@ -15,8 +15,15 @@ export default defineConfig({
   // O padrão do template é Cloudflare Workers, onde o driver do MongoDB não roda
   // (precisa de socket TCP do Node). NITRO_PRESET escolhe o alvo:
   //   vercel  -> Vercel        node-server -> qualquer VPS/Docker
-  //   netlify -> Netlify       (vazio)     -> mantém o padrão do template
+  //   netlify -> Netlify       (vazio)     -> detecta sozinho, abaixo
+  //
+  // Sem detecção, o build na Vercel caía no preset `node-server`, que escreve
+  // em `.output/` — e a Vercel procura `.vercel/output` ou `dist`, não acha
+  // nenhum dos dois e o deploy morre com "No Output Directory named dist".
+  // A própria Vercel exporta VERCEL=1 durante o build; NETLIFY faz o mesmo.
   nitro: {
-    preset: process.env.NITRO_PRESET || "node-server",
+    preset:
+      process.env.NITRO_PRESET ||
+      (process.env.VERCEL ? "vercel" : process.env.NETLIFY ? "netlify" : "node-server"),
   },
 });

@@ -16,6 +16,8 @@ export type Task = {
   alta?: boolean;
   bloqueio?: string;
   algumDia?: boolean;
+  /** id do projeto ao qual a tarefa pertence, quando ela pertence a algum */
+  projeto?: string;
   status: Status;
   /** o que disparou cada classificação, pra tela poder justificar */
   porque: string[];
@@ -26,6 +28,38 @@ export type Task = {
  * ------------------------------------------------------------------ */
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** "Substituir o Claude OSS" -> "substituir-o-claude-oss" */
+export const slug = (s: string) =>
+  norm(s)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/* ------------------------------------------------------------------ *
+ * projeto — a tarefa sabe a que trabalho maior ela pertence
+ * ------------------------------------------------------------------ */
+
+/** o mínimo que o parser precisa saber de um projeto pra reconhecê-lo */
+export type RefProjeto = { id: string; nome: string };
+
+/** `^hermes` ou `proj:hermes` — marcador explícito de projeto numa linha */
+const RE_TAG_PROJETO = /(?:\bproj(?:eto)?:|(?:^|\s)\^)([\wÀ-ÿ-]{2,40})/i;
+
+/** casa o marcador (ou um cabeçalho de bloco) contra a lista de projetos */
+function casarProjeto(bruto: string, projetos: RefProjeto[]): RefProjeto | null {
+  const alvo = slug(bruto);
+  if (alvo.length < 2) return null;
+  return (
+    projetos.find((p) => slug(p.nome) === alvo) ??
+    projetos.find((p) => slug(p.nome).startsWith(alvo)) ??
+    null
+  );
+}
+
+function acharProjeto(linha: string, projetos: RefProjeto[]): RefProjeto | null {
+  const tag = linha.match(RE_TAG_PROJETO);
+  return tag ? casarProjeto(tag[1], projetos) : null;
+}
 
 /* ------------------------------------------------------------------ *
  * vocabulário por frente
@@ -543,10 +577,20 @@ const MARCADOR = /^\s*(?:[-*•–—]|\d+[.)]|\[\s*[xX]?\s*\]|☐|✓|>)\s*/;
 let contador = 0;
 const novoId = () => `t${Date.now().toString(36)}${(contador++).toString(36)}`;
 
-export function sliceDump(bruto: string, hoje: Date = new Date()): Task[] {
+export type ContextoSlice = {
+  /** projeto aplicado a toda linha que não trouxer marcador próprio */
+  projetoPadrao?: string;
+  /** projetos conhecidos, pra resolver `^marcador` e cabeçalho de bloco */
+  projetos?: RefProjeto[];
+};
+
+export function sliceDump(bruto: string, hoje: Date = new Date(), ctx: ContextoSlice = {}): Task[] {
   const base = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const conhecidos = ctx.projetos ?? [];
   const saida: Task[] = [];
   let dica: Frente | null = null;
+  const projetoPadrao = conhecidos.find((p) => p.id === ctx.projetoPadrao) ?? null;
+  let dicaProjeto: RefProjeto | null = projetoPadrao;
 
   for (const linhaBruta of bruto.split("\n")) {
     const linha = linhaBruta.trim();
@@ -555,6 +599,11 @@ export function sliceDump(bruto: string, hoje: Date = new Date()): Task[] {
     // cabeçalho de bloco: "Hospital:" ou "## Dev" — vira contexto, não vira tarefa
     const semHash = linha.replace(/^#+\s*/, "");
     if (/^#+\s/.test(linha) || (/:$/.test(semHash) && semHash.length <= 34)) {
+      const rotulo = semHash.replace(/:$/, "").trim();
+      // cabeçalho novo zera o contexto do bloco anterior: se ele não nomeia
+      // projeto, volta pro padrão escolhido na tela, não pro projeto de cima
+      dicaProjeto =
+        acharProjeto(rotulo, conhecidos) ?? casarProjeto(rotulo, conhecidos) ?? projetoPadrao;
       const d = detectarFrente(semHash, null);
       dica = d.porque === "sem pista" ? null : d.frente;
       continue;
@@ -570,12 +619,14 @@ export function sliceDump(bruto: string, hoje: Date = new Date()): Task[] {
     const bloqueio = extrairBloqueio(corpo);
     const algumDia = RE_ALGUM_DIA.test(corpo);
     const { frente, porque: porqueFrente } = detectarFrente(corpo, dica);
+    const projeto = acharProjeto(corpo, conhecidos) ?? dicaProjeto;
 
     let texto = corpo;
     if (achado) texto = limparPrazo(texto, achado);
     texto = aparar(
       texto
         .replace(RE_TAG_FRENTE, " ")
+        .replace(RE_TAG_PROJETO, " ")
         .replace(RE_URGENTE, " ")
         .replace(RE_ALTA, " ")
         .replace(RE_ALGUM_DIA, " ")
@@ -607,6 +658,7 @@ export function sliceDump(bruto: string, hoje: Date = new Date()): Task[] {
           : "ativo";
 
     const porque = [porqueFrente];
+    if (projeto) porque.push(`projeto ${projeto.nome}`);
     if (achado) porque.push(achado.bruto || "prazo");
     if (bloqueio) porque.push(`esperando ${bloqueio}`);
     if (urgencia) porque.push("urgente");
@@ -624,6 +676,7 @@ export function sliceDump(bruto: string, hoje: Date = new Date()): Task[] {
       alta: alta || undefined,
       bloqueio,
       algumDia: algumDia || undefined,
+      projeto: projeto?.id,
       status,
       porque,
     });
@@ -705,15 +758,18 @@ export function pegandoFogo(t: Task, hoje: Date = new Date()): boolean {
 
 const CABECALHO = "# Central do Trampo";
 
-export function exportMarkdown(tasks: Task[]): string {
+export function exportMarkdown(tasks: Task[], projetos: RefProjeto[] = []): string {
+  const nomeDoProjeto = new Map(projetos.map((p) => [p.id, p.nome]));
   const linhas = [CABECALHO, ""];
   for (const s of STATUS_ORDEM) {
     const doStatus = tasks.filter((t) => t.status === s);
     linhas.push(`## ${STATUS_LABEL[s]}`, "");
     if (doStatus.length === 0) linhas.push("_vazio_", "");
     for (const t of doStatus) {
+      const doProjeto = t.projeto && nomeDoProjeto.get(t.projeto);
       const meta = [
         `+${t.frente}`,
+        doProjeto && `^${slug(doProjeto)}`,
         t.prazo && `@${t.prazo}`,
         t.urgencia && "!!",
         t.alta && "!",
@@ -729,10 +785,11 @@ export function exportMarkdown(tasks: Task[]): string {
   return linhas.join("\n").trimEnd() + "\n";
 }
 
-const RE_META = /\s\+(\w+)\b|\s@(\d{4}-\d{2}-\d{2})|\s(!!|!)(?=\s|$)|\sbloq:(\S+)|\s\/\/\s(.+)$/g;
+const RE_META =
+  /\s\+(\w+)\b|\s@(\d{4}-\d{2}-\d{2})|\s(!!|!)(?=\s|$)|\sbloq:(\S+)|\s\^([\w-]+)|\s\/\/\s(.+)$/g;
 
 /** lê de volta o que exportMarkdown escreveu, sem re-parsear com heurística */
-export function importMarkdown(md: string): Task[] | null {
+export function importMarkdown(md: string, projetos: RefProjeto[] = []): Task[] | null {
   if (!md.includes(CABECALHO)) return null;
   const saida: Task[] = [];
   let status: Status = "ativo";
@@ -753,15 +810,17 @@ export function importMarkdown(md: string): Task[] | null {
     let alta = false;
     let bloqueio: string | undefined;
     let nota: string | undefined;
+    let projeto: string | undefined;
 
     const resto = ` ${item[2]}`.replace(
       RE_META,
-      (_all, f?: string, p?: string, bang?: string, bloq?: string, n?: string) => {
+      (_all, f?: string, p?: string, bang?: string, bloq?: string, proj?: string, n?: string) => {
         if (f && (FRENTES as string[]).includes(f)) frente = f as Frente;
         if (p) prazo = p;
         if (bang === "!!") urgencia = true;
         else if (bang === "!") alta = true;
         if (bloq) bloqueio = bloq;
+        if (proj) projeto = casarProjeto(proj, projetos)?.id;
         if (n) nota = n.trim();
         return " ";
       },
@@ -781,6 +840,7 @@ export function importMarkdown(md: string): Task[] | null {
       alta: alta || undefined,
       bloqueio,
       algumDia: status === "algumDia" || undefined,
+      projeto,
       status: feito ? "feito" : status,
       porque: ["importado"],
     });
@@ -789,8 +849,11 @@ export function importMarkdown(md: string): Task[] | null {
 }
 
 /** aceita tanto um export nosso quanto texto cru */
-export function lerArquivo(conteudo: string): { tasks: Task[]; origem: "export" | "cru" } {
-  const importado = importMarkdown(conteudo);
+export function lerArquivo(
+  conteudo: string,
+  ctx: ContextoSlice = {},
+): { tasks: Task[]; origem: "export" | "cru" } {
+  const importado = importMarkdown(conteudo, ctx.projetos ?? []);
   if (importado) return { tasks: importado, origem: "export" };
-  return { tasks: sliceDump(conteudo), origem: "cru" };
+  return { tasks: sliceDump(conteudo, new Date(), ctx), origem: "cru" };
 }

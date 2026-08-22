@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { FRENTES, FRENTE_COLOR, FRENTE_LABEL, type Frente } from "@/lib/trampo/slice";
+import {
+  FRENTES,
+  FRENTE_COLOR,
+  FRENTE_LABEL,
+  type Frente,
+  type RefProjeto,
+} from "@/lib/trampo/slice";
 import type { Aba } from "./Workspace";
 
 const NAV: { chave: Aba; rotulo: string }[] = [
@@ -25,6 +31,10 @@ export function Sidebar({
   aoFiltrar,
   contagens,
   porFrente,
+  projetos,
+  porProjeto,
+  filtroProjeto,
+  aoFiltrarProjeto,
   statusTexto,
 }: {
   aba: Aba;
@@ -34,6 +44,12 @@ export function Sidebar({
   /** contadores reais por aba */
   contagens: Record<Aba, number>;
   porFrente: Record<Frente, number>;
+  /** projetos da Memória, na ordem em que ele os escreveu */
+  projetos: RefProjeto[];
+  /** id do projeto -> quantas tarefas abertas ele tem */
+  porProjeto: Map<string, number>;
+  filtroProjeto: string | "tudo";
+  aoFiltrarProjeto: (id: string | "tudo") => void;
   statusTexto: string;
 }) {
   // a data só existe no cliente — evita divergência de hidratação
@@ -122,6 +138,43 @@ export function Sidebar({
             ))}
           </div>
         </div>
+
+        {projetos.length > 0 && (
+          <div className="px-3 pt-8 pb-6">
+            <h3 className="mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Projetos
+            </h3>
+            <div className="space-y-1">
+              {projetos.map((p) => {
+                const ativo = filtroProjeto === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => aoFiltrarProjeto(ativo ? "tudo" : p.id)}
+                    className={`flex w-full items-center gap-2 px-2 py-1.5 text-left text-[12px] transition-colors ${
+                      ativo
+                        ? "bg-surface/70 text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span
+                      className={`h-3 w-[2px] shrink-0 ${ativo ? "bg-ember" : "bg-surface-light"}`}
+                      aria-hidden
+                    />
+                    <span className="flex-1 truncate tracking-tight" title={p.nome}>
+                      {p.nome}
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      {String(porProjeto.get(p.id) ?? 0).padStart(2, "0")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </nav>
 
       <div className="border-t border-border p-6">

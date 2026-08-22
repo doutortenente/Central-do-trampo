@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { exportarEspaco, lerEspaco, mesclar } from "@/lib/trampo/arquivo";
 import { useEstado } from "@/lib/trampo/estado";
 import {
   FRENTES,
@@ -7,6 +8,7 @@ import {
   pegandoFogo,
   sliceDump,
   type Frente,
+  type RefProjeto,
   type Task,
 } from "@/lib/trampo/slice";
 import { DumpEditor } from "./DumpEditor";
@@ -42,19 +44,39 @@ export function Workspace() {
   const { dados, setDados, sync, espacoId } = useEstado();
   const [aba, setAba] = useState<Aba>("despejo");
   const [filtro, setFiltro] = useState<Frente | "tudo">("tudo");
+  const [filtroProjeto, setFiltroProjeto] = useState<string | "tudo">("tudo");
+  const [projetoPadrao, setProjetoPadrao] = useState<string>("");
   const [bruto, setBruto] = useState("");
   const [previa, setPrevia] = useState<Task[]>([]);
   const [fatiando, setFatiando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+
+  /* ------------------------------ projetos ------------------------------ */
+
+  const refsProjetos = useMemo<RefProjeto[]>(
+    () => dados.projetos.map((p) => ({ id: p.id, nome: p.nome })).filter((p) => p.nome.trim()),
+    [dados.projetos],
+  );
+
+  const nomeDoProjeto = useMemo(
+    () => new Map(refsProjetos.map((p) => [p.id, p.nome])),
+    [refsProjetos],
+  );
+
+  // projeto que sumiu da Memória não pode continuar filtrando o quadro
+  useEffect(() => {
+    if (filtroProjeto !== "tudo" && !nomeDoProjeto.has(filtroProjeto)) setFiltroProjeto("tudo");
+    if (projetoPadrao && !nomeDoProjeto.has(projetoPadrao)) setProjetoPadrao("");
+  }, [nomeDoProjeto, filtroProjeto, projetoPadrao]);
 
   /* ------------------------------ ações ------------------------------ */
 
   const fatiar = useCallback(() => {
     if (!bruto.trim()) return;
     setFatiando(true);
-    setPrevia(sliceDump(bruto));
+    setPrevia(sliceDump(bruto, new Date(), { projetos: refsProjetos, projetoPadrao }));
     setTimeout(() => setFatiando(false), 600);
-  }, [bruto]);
+  }, [bruto, refsProjetos, projetoPadrao]);
 
   const confirmarPrevia = (escolhidas: Task[]) => {
     setDados((d) => ({ ...d, tasks: [...escolhidas, ...d.tasks] }));
@@ -70,24 +92,51 @@ export function Workspace() {
     setDados((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }));
 
   const criarTask = (texto: string) => {
-    const [nova] = sliceDump(texto);
+    const [nova] = sliceDump(texto, new Date(), {
+      projetos: refsProjetos,
+      // digitou dentro de um projeto filtrado? a tarefa nasce nele
+      projetoPadrao: filtroProjeto !== "tudo" ? filtroProjeto : projetoPadrao,
+    });
     if (nova) setDados((d) => ({ ...d, tasks: [nova, ...d.tasks] }));
   };
 
-  const exportar = () => {
-    const md = exportMarkdown(dados.tasks);
-    const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+  const baixar = (conteudo: string, nome: string, tipo: string) => {
+    const url = URL.createObjectURL(new Blob([conteudo], { type: `${tipo};charset=utf-8` }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `trampo-${new Date().toISOString().slice(0, 10)}.md`;
+    a.download = nome;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 
+  const dia = () => new Date().toISOString().slice(0, 10);
+
+  /** só as tarefas, em markdown legível */
+  const exportarTarefas = () =>
+    baixar(exportMarkdown(dados.tasks, refsProjetos), `trampo-${dia()}.md`, "text/markdown");
+
+  /** o espaço inteiro: tarefas, projetos, stack, pessoas e siglas */
+  const exportarTudo = () =>
+    baixar(exportarEspaco(dados), `trampo-espaco-${dia()}.trampo.json`, "application/json");
+
   const importar = (conteudo: string) => {
-    const { tasks, origem } = lerArquivo(conteudo);
+    // 1) arquivo de espaço inteiro: mescla, nunca apaga o que já está aqui
+    const espaco = lerEspaco(conteudo);
+    if (espaco) {
+      setDados((d) => mesclar(d, espaco));
+      const n = espaco.projetos.length;
+      setAviso(
+        `Espaço carregado: ${espaco.tasks.length} tarefas, ${n} projeto${n === 1 ? "" : "s"}, ` +
+          `${espaco.stack.length} ferramentas. Nada foi apagado.`,
+      );
+      setAba(espaco.tasks.length ? "quadro" : "memoria");
+      return;
+    }
+
+    // 2) markdown do nosso export, ou texto cru
+    const { tasks, origem } = lerArquivo(conteudo, { projetos: refsProjetos });
     if (!tasks.length) {
       setAviso("Não achei nenhuma tarefa nesse arquivo.");
       return;
@@ -132,6 +181,12 @@ export function Workspace() {
     ],
   );
 
+  const porProjeto = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const t of abertas) if (t.projeto) m.set(t.projeto, (m.get(t.projeto) ?? 0) + 1);
+    return m;
+  }, [abertas]);
+
   const porFrente = useMemo(() => {
     const m = Object.fromEntries(FRENTES.map((f) => [f, 0])) as Record<Frente, number>;
     for (const t of abertas) m[t.frente] += 1;
@@ -149,6 +204,10 @@ export function Workspace() {
         aoFiltrar={setFiltro}
         contagens={contagens}
         porFrente={porFrente}
+        projetos={refsProjetos}
+        porProjeto={porProjeto}
+        filtroProjeto={filtroProjeto}
+        aoFiltrarProjeto={setFiltroProjeto}
         statusTexto={previa.length ? "leitura pronta" : "pronto para fatiar"}
       />
 
@@ -187,6 +246,22 @@ export function Workspace() {
 
             {aba === "despejo" && (
               <>
+                {refsProjetos.length > 0 && (
+                  <select
+                    value={projetoPadrao}
+                    aria-label="Projeto deste despejo"
+                    title="Tudo que sair deste despejo entra neste projeto"
+                    onChange={(e) => setProjetoPadrao(e.target.value)}
+                    className="cursor-pointer border border-surface-light bg-background px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground outline-none focus:border-ember"
+                  >
+                    <option value="">sem projeto</option>
+                    {refsProjetos.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <Botao onClick={() => setBruto(EXEMPLO)}>Ver com exemplo</Botao>
                 <Botao
                   variante="ember"
@@ -222,6 +297,7 @@ export function Workspace() {
               </div>
               <PreviewColumn
                 tasks={previa}
+                nomeDoProjeto={nomeDoProjeto}
                 aoConfirmar={confirmarPrevia}
                 aoDescartar={() => setPrevia([])}
                 aoMudar={(id, p) =>
@@ -235,6 +311,8 @@ export function Workspace() {
                 <HojeView
                   tasks={dados.tasks}
                   filtro={filtro}
+                  filtroProjeto={filtroProjeto}
+                  nomeDoProjeto={nomeDoProjeto}
                   aoMudar={mudarTask}
                   aoApagar={apagarTask}
                   aoFiltrar={setFiltro}
@@ -245,6 +323,8 @@ export function Workspace() {
                 <QuadroView
                   tasks={dados.tasks}
                   filtro={filtro}
+                  filtroProjeto={filtroProjeto}
+                  nomeDoProjeto={nomeDoProjeto}
                   aoMudar={mudarTask}
                   aoApagar={apagarTask}
                   aoCriar={criarTask}
@@ -266,13 +346,24 @@ export function Workspace() {
                   aoMudarTermos={(termos) => setDados((d) => ({ ...d, termos }))}
                   aoMudarProjetos={(projetos) => setDados((d) => ({ ...d, projetos }))}
                   aoMudarSobreMim={(sobreMim) => setDados((d) => ({ ...d, sobreMim }))}
+                  porProjeto={porProjeto}
+                  aoAbrirProjeto={(id) => {
+                    setFiltroProjeto(id);
+                    setAba("quadro");
+                  }}
                 />
               )}
             </div>
           )}
         </div>
 
-        <FooterBar sync={sync} espacoId={espacoId} aoExportar={exportar} aoImportar={importar} />
+        <FooterBar
+          sync={sync}
+          espacoId={espacoId}
+          aoExportarTarefas={exportarTarefas}
+          aoExportarTudo={exportarTudo}
+          aoImportar={importar}
+        />
       </main>
     </div>
   );

@@ -7,11 +7,13 @@ export function PreviewColumn({
   aoConfirmar,
   aoDescartar,
   aoMudar,
+  nomeDoProjeto,
 }: {
   tasks: Task[];
   aoConfirmar: (escolhidas: Task[]) => void;
   aoDescartar: () => void;
   aoMudar: (id: string, p: Partial<Task>) => void;
+  nomeDoProjeto: Map<string, string>;
 }) {
   const [fora, setFora] = useState<Set<string>>(new Set());
   const escolhidas = tasks.filter((t) => !fora.has(t.id));
@@ -111,6 +113,9 @@ export function PreviewColumn({
                   )}
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {t.projeto && nomeDoProjeto.has(t.projeto) && (
+                      <Chip>▣ {nomeDoProjeto.get(t.projeto)}</Chip>
+                    )}
                     <PrazoChip prazo={t.prazo} />
                     {t.urgencia && <Chip tom="fogo">! urgente</Chip>}
                     {t.alta && !t.urgencia && <Chip tom="alerta">↑ alta</Chip>}
