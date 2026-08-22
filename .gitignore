@@ -36,3 +36,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# saida de build do Nitro/Vercel
+.vercel/
