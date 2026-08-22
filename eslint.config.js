@@ -6,7 +6,10 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi"] },
+  // `.vercel` e `.nitro` guardam a saida do build. Sem ignorar, o `eslint .`
+  // linta bundle de biblioteca (mongodb.mjs tem 1,25 MB) e o plugin do
+  // prettier acusa um erro por linha ate o Node ficar sem memoria.
+  { ignores: ["dist", ".output", ".vinxi", ".vercel", ".nitro"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
