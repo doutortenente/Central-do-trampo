@@ -11,6 +11,11 @@ const RULES = [
     desc: "Manda pra Esperando e guarda quem trava.",
     hint: "esperando o Marcelo → Marcelo",
   },
+  {
+    code: "^projeto",
+    desc: "Amarra a linha a um projeto da Memória.",
+    hint: "^hermes-webui · um cabeçalho 'Hermes:' vale pro bloco",
+  },
 ];
 
 export function LegendCard() {
@@ -21,10 +26,10 @@ export function LegendCard() {
           O que ele pesca sozinho
         </h4>
         <span className="font-mono text-[10px] text-muted-foreground tracking-widest">
-          04 regras
+          {String(RULES.length).padStart(2, "0")} regras
         </span>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-border/60">
+      <div className="grid grid-cols-2 lg:grid-cols-5 divide-x divide-border/60">
         {RULES.map((r, i) => (
           <div
             key={r.code}

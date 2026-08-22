@@ -23,12 +23,14 @@ function texto(sync: Sync): string {
 export function FooterBar({
   sync,
   espacoId,
-  aoExportar,
+  aoExportarTarefas,
+  aoExportarTudo,
   aoImportar,
 }: {
   sync: Sync;
   espacoId: string | null;
-  aoExportar: () => void;
+  aoExportarTarefas: () => void;
+  aoExportarTudo: () => void;
   aoImportar: (conteudo: string) => void;
 }) {
   const arquivo = useRef<HTMLInputElement>(null);
@@ -50,14 +52,24 @@ export function FooterBar({
       <div className="flex items-center gap-5">
         <button
           type="button"
-          onClick={aoExportar}
+          onClick={aoExportarTudo}
+          title="Espaço inteiro num arquivo: tarefas, projetos, stack, pessoas e siglas"
           className="group flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-ember transition-colors hover:text-ember-glow"
         >
           <span
             className="size-1 rounded-full bg-ember transition-transform group-hover:scale-150"
             aria-hidden
           />
-          Exportar
+          Exportar tudo
+        </button>
+
+        <button
+          type="button"
+          onClick={aoExportarTarefas}
+          title="Só as tarefas, em markdown legível"
+          className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
+        >
+          só tarefas
         </button>
 
         <button
@@ -70,7 +82,7 @@ export function FooterBar({
         <input
           ref={arquivo}
           type="file"
-          accept=".md,.txt"
+          accept=".md,.txt,.json"
           className="hidden"
           aria-label="Importar arquivo"
           onChange={async (e) => {

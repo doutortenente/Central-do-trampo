@@ -15,6 +15,8 @@ import { Micro, Numero, Secao, Vazio } from "./ui";
 export function HojeView({
   tasks,
   filtro,
+  filtroProjeto,
+  nomeDoProjeto,
   aoMudar,
   aoApagar,
   aoFiltrar,
@@ -22,12 +24,18 @@ export function HojeView({
 }: {
   tasks: Task[];
   filtro: Frente | "tudo";
+  filtroProjeto: string | "tudo";
+  nomeDoProjeto: Map<string, string>;
   aoMudar: (id: string, p: Partial<Task>) => void;
   aoApagar: (id: string) => void;
   aoFiltrar: (f: Frente) => void;
   irParaDespejo: () => void;
 }) {
-  const visiveis = filtro === "tudo" ? tasks : tasks.filter((t) => t.frente === filtro);
+  const visiveis = tasks.filter(
+    (t) =>
+      (filtro === "tudo" || t.frente === filtro) &&
+      (filtroProjeto === "tudo" || t.projeto === filtroProjeto),
+  );
   const abertas = visiveis.filter((t) => t.status !== "feito");
 
   const fogo = abertas.filter((t) => pegandoFogo(t));
@@ -103,6 +111,9 @@ export function HojeView({
                   key={t.id}
                   t={t}
                   compacto
+                  projeto={
+                    filtroProjeto === "tudo" && t.projeto ? nomeDoProjeto.get(t.projeto) : undefined
+                  }
                   aoMudar={(p) => aoMudar(t.id, p)}
                   aoApagar={() => aoApagar(t.id)}
                 />
@@ -124,6 +135,9 @@ export function HojeView({
                   key={t.id}
                   t={t}
                   compacto
+                  projeto={
+                    filtroProjeto === "tudo" && t.projeto ? nomeDoProjeto.get(t.projeto) : undefined
+                  }
                   aoMudar={(p) => aoMudar(t.id, p)}
                   aoApagar={() => aoApagar(t.id)}
                 />

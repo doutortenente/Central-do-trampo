@@ -1,6 +1,6 @@
 import type { Pessoa, Projeto, Termo } from "@/lib/trampo/db";
 import { Tabela, type Coluna } from "./Tabela";
-import { Secao } from "./ui";
+import { Botao, Secao } from "./ui";
 import { Micro } from "./ui";
 
 let seq = 0;
@@ -46,6 +46,8 @@ export function MemoriaView({
   aoMudarTermos,
   aoMudarProjetos,
   aoMudarSobreMim,
+  porProjeto,
+  aoAbrirProjeto,
 }: {
   pessoas: Pessoa[];
   termos: Termo[];
@@ -55,6 +57,9 @@ export function MemoriaView({
   aoMudarTermos: (l: Termo[]) => void;
   aoMudarProjetos: (l: Projeto[]) => void;
   aoMudarSobreMim: (v: string) => void;
+  /** id do projeto -> tarefas abertas nele */
+  porProjeto: Map<string, number>;
+  aoAbrirProjeto: (id: string) => void;
 }) {
   return (
     <div className="space-y-8">
@@ -109,7 +114,28 @@ export function MemoriaView({
         />
       </Secao>
 
-      <Secao titulo="Projetos">
+      <Secao
+        titulo="Projetos"
+        direita={
+          <Micro className="text-muted-foreground">
+            no despejo, `^nome-do-projeto` joga a linha dentro dele
+          </Micro>
+        }
+      >
+        {projetos.some((p) => p.nome.trim()) && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {projetos
+              .filter((p) => p.nome.trim())
+              .map((p) => (
+                <Botao key={p.id} variante="contorno" onClick={() => aoAbrirProjeto(p.id)}>
+                  {p.nome}
+                  <span className="text-muted-foreground">
+                    {String(porProjeto.get(p.id) ?? 0).padStart(2, "0")}
+                  </span>
+                </Botao>
+              ))}
+          </div>
+        )}
         <Tabela
           linhas={projetos}
           colunas={COL_PROJETOS}

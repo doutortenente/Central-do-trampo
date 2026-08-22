@@ -1,0 +1,184 @@
+{
+  "marca": "central-do-trampo/espaco",
+  "versao": 1,
+  "sobreMim": "",
+  "projetos": [
+    {
+      "id": "j-claude-oss",
+      "nome": "Substituir o Claude OSS",
+      "frente": "sistema",
+      "status": "ativo",
+      "oQue": "Claude deixa de ser o assistente geral e vira ferramenta; o Hermes assume o papel de assistente geral.",
+      "proximoPasso": ""
+    },
+    {
+      "id": "j-hermes-agent",
+      "nome": "hermes-agent",
+      "frente": "dev",
+      "status": "ativo",
+      "oQue": "Agente de IA auto-aperfeicoavel da Nous Research: cria skills a partir da experiencia e roda em VPS, cluster ou serverless. MIT.",
+      "proximoPasso": ""
+    },
+    {
+      "id": "j-hermes-webui",
+      "nome": "hermes-webui",
+      "frente": "dev",
+      "status": "ativo",
+      "oQue": "Interface web do Hermes Agent, paridade 1:1 com a CLI. Python + JS puro, sem bundler. MIT.",
+      "proximoPasso": ""
+    },
+    {
+      "id": "j-hermes-workspace",
+      "nome": "hermes-workspace",
+      "frente": "dev",
+      "status": "ativo",
+      "oQue": "Command center do agente — chat, arquivos, memoria, skills e terminal numa tela so. v2 zero-fork: roda sobre o hermes-agent puro. MIT.",
+      "proximoPasso": ""
+    }
+  ],
+  "termos": [
+    {
+      "id": "g-acp",
+      "termo": "ACP",
+      "significa": "Agent Communication Protocol — o protocolo pelo qual um editor ou outro programa conversa com o agente. Mora em acp_adapter/ no hermes-agent."
+    },
+    {
+      "id": "g-mcp",
+      "termo": "MCP",
+      "significa": "Model Context Protocol — ponte padrao que deixa o agente falar com outro programa (banco, IDE, API)."
+    },
+    {
+      "id": "g-gateway",
+      "termo": "gateway",
+      "significa": "Processo unico que liga o agente ao Telegram, Discord, Slack, WhatsApp, Signal e a CLI ao mesmo tempo."
+    },
+    {
+      "id": "g-tui",
+      "termo": "TUI",
+      "significa": "Interface de terminal — o agente rodando dentro do terminal, com edicao de varias linhas e saida em tempo real."
+    },
+    {
+      "id": "g-skill",
+      "termo": "skill",
+      "significa": "Pasta com instrucoes que o agente carrega quando o assunto aparece. Padrao aberto agentskills.io; o Hermes cria as dele sozinho depois de tarefa complexa."
+    },
+    {
+      "id": "g-sse",
+      "termo": "SSE",
+      "significa": "Server-Sent Events — o servidor empurra a resposta em pedacos. E o que faz o texto aparecer digitando em vez de tudo de uma vez."
+    },
+    {
+      "id": "g-zerofork",
+      "termo": "zero-fork",
+      "significa": "Roda em cima do hermes-agent original instalado pelo instalador da Nous, sem manter uma copia modificada pra dar manutencao."
+    },
+    {
+      "id": "g-swarm",
+      "termo": "swarm",
+      "significa": "Varios agentes Hermes trabalhando em paralelo com 1 orquestrador e nenhum humano despachando tarefa."
+    },
+    {
+      "id": "g-honcho",
+      "termo": "Honcho",
+      "significa": "Biblioteca que o Hermes usa pra modelar quem e o usuario ao longo das sessoes."
+    },
+    {
+      "id": "g-portal",
+      "termo": "Nous Portal",
+      "significa": "Provedor de modelo da propria Nous Research. O Hermes tambem aceita OpenRouter, OpenAI ou endpoint proprio — troca com `hermes model`."
+    },
+    {
+      "id": "g-ghcr",
+      "termo": "GHCR",
+      "significa": "GitHub Container Registry — onde ficam as imagens Docker publicadas pelo CI do webui."
+    },
+    {
+      "id": "g-preset",
+      "termo": "preset Nitro",
+      "significa": "Alvo de publicacao do build. Aqui vale vercel, netlify ou node-server; o padrao Cloudflare nao serve porque o driver do Mongo precisa de socket TCP do Node."
+    }
+  ],
+  "stack": [
+    {
+      "id": "f-hermes-agent",
+      "nome": "Hermes Agent",
+      "frente": "dev",
+      "proQue": "Assistente geral — o que assume o lugar do Claude",
+      "ondeMora": "github.com/doutortenente/hermes-agent",
+      "saude": "ativo",
+      "custo": "",
+      "ciclo": "grátis"
+    },
+    {
+      "id": "f-hermes-webui",
+      "nome": "Hermes WebUI",
+      "frente": "dev",
+      "proQue": "Falar com o Hermes pelo navegador",
+      "ondeMora": "github.com/doutortenente/hermes-webui",
+      "saude": "ativo",
+      "custo": "",
+      "ciclo": "grátis"
+    },
+    {
+      "id": "f-hermes-ws",
+      "nome": "Hermes Workspace",
+      "frente": "dev",
+      "proQue": "Command center: arquivos, memoria, skills e terminal",
+      "ondeMora": "github.com/doutortenente/hermes-workspace",
+      "saude": "ativo",
+      "custo": "",
+      "ciclo": "grátis"
+    },
+    {
+      "id": "f-claude-code",
+      "nome": "Claude Code",
+      "frente": "dev",
+      "proQue": "Vira ferramenta de codigo, deixa de ser assistente geral",
+      "ondeMora": "github.com/doutortenente/Claude",
+      "saude": "avaliar",
+      "custo": "",
+      "ciclo": "mensal"
+    },
+    {
+      "id": "f-vercel",
+      "nome": "Vercel",
+      "frente": "dev",
+      "proQue": "Publica a Central do Trampo",
+      "ondeMora": "central-do-trampo.vercel.app",
+      "saude": "ativo",
+      "custo": "",
+      "ciclo": "mensal"
+    },
+    {
+      "id": "f-mongo",
+      "nome": "MongoDB Atlas",
+      "frente": "dev",
+      "proQue": "Guarda o espaco da Central do Trampo",
+      "ondeMora": "MONGODB_URI no painel da Vercel",
+      "saude": "ativo",
+      "custo": "",
+      "ciclo": "mensal"
+    },
+    {
+      "id": "f-github",
+      "nome": "GitHub",
+      "frente": "dev",
+      "proQue": "Repositorios, PR e CI dos quatro projetos",
+      "ondeMora": "github.com/doutortenente",
+      "saude": "ativo",
+      "custo": "",
+      "ciclo": "grátis"
+    },
+    {
+      "id": "f-lovable",
+      "nome": "Lovable",
+      "frente": "dev",
+      "proQue": "Editor que gerou a Central do Trampo e sincroniza com o repo",
+      "ondeMora": "lovable.dev",
+      "saude": "avaliar",
+      "custo": "",
+      "ciclo": "mensal"
+    }
+  ],
+  "tasks": []
+}
